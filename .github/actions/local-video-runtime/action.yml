@@ -10,21 +10,40 @@ runs:
     - name: Install isolated video dependencies
       shell: bash
       env:
-        UV_PYTHON_INSTALL_DIR: ${{ runner.temp }}/youtube-auto-python
-        UV_CACHE_DIR: ${{ runner.temp }}/youtube-auto-uv-cache
+        UV_PYTHON_INSTALL_DIR: ${{ runner.tool_cache }}/youtube-auto-python
+        UV_CACHE_DIR: ${{ runner.tool_cache }}/youtube-auto-uv-cache
       run: |
-        uv venv --python 3.11 --managed-python --seed "$RUNNER_TEMP/youtube-auto-venv"
-        echo "$RUNNER_TEMP/youtube-auto-venv/bin" >> "$GITHUB_PATH"
-        "$RUNNER_TEMP/youtube-auto-venv/bin/python" -m pip install -r requirements.txt imageio-ffmpeg
-        FFMPEG=$("$RUNNER_TEMP/youtube-auto-venv/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
-        echo "IMAGEIO_FFMPEG_EXE=$FFMPEG" >> "$GITHUB_ENV"
         mkdir -p "$RUNNER_TEMP/youtube-auto-bin"
-        ln -sf "$FFMPEG" "$RUNNER_TEMP/youtube-auto-bin/ffmpeg"
+        cat <<'EOF' > "$RUNNER_TEMP/youtube-auto-bin/keepawake"
+        #!/usr/bin/env bash
+        if command -v caffeinate >/dev/null 2>&1; then
+          exec caffeinate -ims "$@"
+        fi
+        exec "$@"
+        EOF
+        chmod +x "$RUNNER_TEMP/youtube-auto-bin/keepawake"
         echo "$RUNNER_TEMP/youtube-auto-bin" >> "$GITHUB_PATH"
+
+        VENV_DIR="${{ runner.tool_cache }}/youtube-auto-venv"
+        REQ_HASH=$(shasum -a 256 requirements.txt | awk '{print $1}')
+        STAMP_FILE="$VENV_DIR/.req_hash"
+
+        if [ ! -x "$VENV_DIR/bin/python" ] || [ "$(cat "$STAMP_FILE" 2>/dev/null || true)" != "$REQ_HASH" ]; then
+          keepawake uv venv --python 3.11 --managed-python --clear "$VENV_DIR"
+          keepawake uv pip install --python "$VENV_DIR/bin/python" -r requirements.txt imageio-ffmpeg
+          echo "$REQ_HASH" > "$STAMP_FILE"
+        else
+          echo "✅ Reusing cached Python environment ($REQ_HASH)"
+        fi
+
+        echo "$VENV_DIR/bin" >> "$GITHUB_PATH"
+        FFMPEG=$("$VENV_DIR/bin/python" -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
+        echo "IMAGEIO_FFMPEG_EXE=$FFMPEG" >> "$GITHUB_ENV"
+        ln -sf "$FFMPEG" "$RUNNER_TEMP/youtube-auto-bin/ffmpeg"
     - name: Verify local model
       shell: bash
       run: |
-        python scripts/check_local_model.py
+        keepawake python scripts/check_local_model.py
     - name: Check local image generation configuration
       shell: bash
-      run: python scripts/check_comfyui.py
+      run: keepawake python scripts/check_comfyui.py

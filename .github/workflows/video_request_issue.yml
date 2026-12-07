@@ -130,6 +130,7 @@ jobs:
           import subprocess
 
           cmd = [
+              "keepawake",
               "python",
               "latest_topic_pipeline.py",
               "--source-topic", os.environ["REQUEST_TOPIC"],
@@ -146,7 +147,7 @@ jobs:
           CONFIG_PATH: ${{ steps.package.outputs.config_path }}
         run: |
           mkdir -p latest_videos
-          python tech_video_creator.py \
+          keepawake python tech_video_creator.py \
             --item "$TOPIC_NAME" \
             --cat "$TOPIC_CATEGORY" \
             --config "$CONFIG_PATH" \
@@ -159,7 +160,7 @@ jobs:
           CONFIG_PATH: ${{ steps.package.outputs.config_path }}
         run: |
           mkdir -p latest_shorts
-          python shorts_creator.py \
+          keepawake python shorts_creator.py \
             --item "$TOPIC_NAME" \
             --cat "$TOPIC_CATEGORY" \
             --config "$CONFIG_PATH" \
@@ -175,7 +176,7 @@ jobs:
           PRIVACY: ${{ steps.request.outputs.privacy }}
         run: |
           VIDEO="latest_videos/${TOPIC_SLUG}_learning.mp4"
-          python youtube_auto.py "$VIDEO" \
+          keepawake python youtube_auto.py "$VIDEO" \
             --topic    "${TOPIC_NAME} | ${TOPIC_HEADLINE}" \
             --niche    "Latest AI and Technology News Explained" \
             --tone     "timely, clear and educational for developers and tech enthusiasts" \
@@ -190,7 +191,7 @@ jobs:
           PRIVACY: ${{ steps.request.outputs.privacy }}
         run: |
           VIDEO="latest_shorts/${TOPIC_SLUG}_short.mp4"
-          python youtube_auto.py "$VIDEO" \
+          keepawake python youtube_auto.py "$VIDEO" \
             --topic    "${TOPIC_NAME} #Shorts" \
             --niche    "Latest AI and Technology News Shorts" \
             --tone     "timely, clear and educational for developers. Short vertical video." \

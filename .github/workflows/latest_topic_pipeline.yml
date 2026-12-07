@@ -55,7 +55,7 @@ on:
         required: false
         default: ''
       generate_regular_video:
-        description: 'Force regular video generation outside Monday, Wednesday, Friday'
+        description: 'Force regular video generation outside Sunday'
         type: boolean
         required: false
         default: false
@@ -101,8 +101,8 @@ jobs:
           echo '${{ secrets.YOUTUBE_CLIENT_SECRETS_KIDS_B64 }}' | base64 -d > client_secrets.json
           echo '${{ secrets.YOUTUBE_TOKEN_KIDS_B64 }}'           | base64 -d > youtube_token.json
 
-      # ── Check schedule mode (Three Videos per Week vs Shorts on Odd Dates) ────────────
-      - name: Check schedule mode (Three Videos per Week vs Short)
+      # ── Check schedule mode (Weekly Video vs Shorts on Odd Dates) ────────────
+      - name: Check schedule mode (Weekly Video vs Short)
         id: schedule_check
         run: |
           DAY_OF_MONTH=$(TZ=Asia/Kolkata date +%-d)
@@ -139,7 +139,7 @@ jobs:
           import os
           import subprocess
 
-          cmd = ["python", "latest_topic_pipeline.py"]
+          cmd = ["keepawake", "python", "latest_topic_pipeline.py"]
           mappings = [
               ("CHANNEL_INPUT", "--channel"),
               ("SOURCE_TOPIC_INPUT", "--source-topic"),
@@ -166,7 +166,7 @@ jobs:
           LANGUAGE: ${{ steps.latest.outputs.topic_language || github.event.inputs.language || 'en' }}
         run: |
           mkdir -p latest_videos
-          python tech_video_creator.py \
+          keepawake python tech_video_creator.py \
             --item "$TOPIC_NAME" \
             --cat "$TOPIC_CATEGORY" \
             --config "$CONFIG_PATH" \
@@ -182,7 +182,7 @@ jobs:
           LANGUAGE: ${{ steps.latest.outputs.topic_language || github.event.inputs.language || 'en' }}
         run: |
           mkdir -p latest_videos
-          python video_creator.py \
+          keepawake python video_creator.py \
             --item "$TOPIC_NAME" \
             --cat "$TOPIC_CATEGORY" \
             --config "$CONFIG_PATH" \
@@ -198,7 +198,7 @@ jobs:
           LANGUAGE: ${{ steps.latest.outputs.topic_language || github.event.inputs.language || 'en' }}
         run: |
           mkdir -p latest_shorts
-          python shorts_creator.py \
+          keepawake python shorts_creator.py \
             --item "$TOPIC_NAME" \
             --cat "$TOPIC_CATEGORY" \
             --config "$CONFIG_PATH" \
@@ -215,7 +215,7 @@ jobs:
           LANGUAGE: ${{ steps.latest.outputs.topic_language || github.event.inputs.language || 'en' }}
         run: |
           mkdir -p latest_shorts
-          python shorts_creator.py \
+          keepawake python shorts_creator.py \
             --item "$TOPIC_NAME" \
             --cat "$TOPIC_CATEGORY" \
             --config "$CONFIG_PATH" \
@@ -233,7 +233,7 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.channel }}" = "childishdreamer" ]; then
             VIDEO="latest_shorts/${TOPIC_SLUG}_short.mp4"
-            python youtube_auto.py "$VIDEO" --publish-slot short \
+            keepawake python youtube_auto.py "$VIDEO" --publish-slot short \
               --topic    "${TOPIC_NAME} #Shorts" \
               --niche    "Kids Education Shorts" \
               --tone     "fun, simple and educational for children. Short vertical video." \
@@ -241,7 +241,7 @@ jobs:
               --privacy  "$PRIVACY"
           else
             VIDEO="latest_shorts/${TOPIC_SLUG}_short.mp4"
-            python youtube_auto.py "$VIDEO" --publish-slot short \
+            keepawake python youtube_auto.py "$VIDEO" --publish-slot short \
               --topic    "${TOPIC_NAME} #Shorts" \
               --niche    "Technology and AI Concept Learning Shorts" \
               --tone     "clear, fast-paced and educational for developers and learners. Short vertical video." \
@@ -258,7 +258,7 @@ jobs:
           PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
         run: |
           VIDEO="latest_videos/${TOPIC_SLUG}_learning.mp4"
-          python youtube_auto.py "$VIDEO" --publish-slot video \
+          keepawake python youtube_auto.py "$VIDEO" --publish-slot video \
             --topic    "${TOPIC_NAME}" \
             --niche    "Kids Education" \
             --tone     "fun, simple and educational for children" \
@@ -274,7 +274,7 @@ jobs:
           PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
         run: |
           VIDEO="latest_videos/${TOPIC_SLUG}_learning.mp4"
-          python youtube_auto.py "$VIDEO" --publish-slot video \
+          keepawake python youtube_auto.py "$VIDEO" --publish-slot video \
             --topic    "${TOPIC_NAME}" \
             --niche    "Technology and AI Education Explained" \
             --tone     "educational, in-depth, clear and engaging for developers and tech learners" \

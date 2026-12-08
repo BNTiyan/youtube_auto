@@ -530,19 +530,35 @@ def fallback_manual_topic(source_topic: str, source_text: str, source_notes: str
     }
 
 
+def _as_text(value, sep: str = " ") -> str:
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        return sep.join(str(item).strip() for item in value if str(item).strip()).strip()
+    if isinstance(value, dict):
+        return sep.join(str(item).strip() for item in value.values() if str(item).strip()).strip()
+    return str(value).strip()
+
+
 def normalize_topic_package(data: dict, channel: str = DEFAULT_CHANNEL) -> dict:
     channel = (channel or DEFAULT_CHANNEL).lower()
-    category = data.get("category", "ai").lower()
+    category = _as_text(data.get("category") or "ai").lower()
     if channel == "childishdreamer":
         category = "general"
-    elif category not in {"ai", "llm", "rag", "database", "mcp", "science", "general"}:
+    elif category not in {"ai", "llm", "rag", "database", "devops", "mcp", "security", "science", "general"}:
         category = "ai"
 
-    video_topic = (data.get("video_topic") or "Latest AI Topic").strip()
-    summary = normalize_sentence(data.get("video_summary") or "")
-    short_text = normalize_sentence(data.get("short_text") or summary)
-    points = [normalize_sentence(p) for p in data.get("points", []) if p]
-    sections = [section for section in data.get("sections", []) if section]
+    video_topic = _as_text(data.get("video_topic")) or "Latest AI Topic"
+    summary_raw = re.sub(r"^(?:curiosity hook|hook)\s*:\s*", "", _as_text(data.get("video_summary")), flags=re.I)
+    short_raw = re.sub(r"^(?:curiosity hook|hook)\s*:\s*", "", _as_text(data.get("short_text")), flags=re.I)
+    summary = normalize_sentence(summary_raw)
+    short_text = normalize_sentence(short_raw or summary)
+    raw_points = data.get("points", [])
+    if isinstance(raw_points, str):
+        raw_points = [raw_points]
+    points = [normalize_sentence(_as_text(p)) for p in raw_points if _as_text(p)]
+    raw_sections = data.get("sections", [])
+    sections = [section for section in raw_sections if isinstance(section, dict) and section] if isinstance(raw_sections, list) else []
     if not points:
         points = [
             "What happened today.",
@@ -550,22 +566,26 @@ def normalize_topic_package(data: dict, channel: str = DEFAULT_CHANNEL) -> dict:
             "What could happen next.",
         ]
 
+    raw_tags = data.get("topic_tags", [])
+    if isinstance(raw_tags, str):
+        raw_tags = [t.strip() for t in raw_tags.split(",") if t.strip()]
+
     topic_slug = slugify(video_topic)
     package = {
         "channel": channel,
         "category": category,
         "video_topic": video_topic,
         "topic_slug": topic_slug,
-        "headline": (data.get("headline") or video_topic).strip(),
-        "source": (data.get("source") or "").strip(),
-        "published_at": (data.get("published_at") or "").strip(),
+        "headline": _as_text(data.get("headline")) or video_topic,
+        "source": _as_text(data.get("source")),
+        "published_at": _as_text(data.get("published_at")),
         "video_summary": summary,
         "short_text": short_text,
         "points": points[:5],
         "sections": sections,
-        "language": (data.get("language") or "en").strip() or "en",
-        "search_terms": (data.get("search_terms") or video_topic).strip(),
-        "topic_tags": [str(t).strip().lower() for t in data.get("topic_tags", []) if str(t).strip()][:8],
+        "language": _as_text(data.get("language")) or "en",
+        "search_terms": _as_text(data.get("search_terms"), sep=", ") or video_topic,
+        "topic_tags": [str(t).strip().lower() for t in raw_tags if str(t).strip()][:8],
     }
     package["creator_config"] = {
         category: {

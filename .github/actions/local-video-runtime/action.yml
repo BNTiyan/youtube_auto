@@ -23,14 +23,15 @@ runs:
         EOF
         chmod +x "$RUNNER_TEMP/youtube-auto-bin/keepawake"
         echo "$RUNNER_TEMP/youtube-auto-bin" >> "$GITHUB_PATH"
+        export PATH="$RUNNER_TEMP/youtube-auto-bin:$PATH"
 
         VENV_DIR="${{ runner.tool_cache }}/youtube-auto-venv"
         REQ_HASH=$(shasum -a 256 requirements.txt | awk '{print $1}')
         STAMP_FILE="$VENV_DIR/.req_hash"
 
         if [ ! -x "$VENV_DIR/bin/python" ] || [ "$(cat "$STAMP_FILE" 2>/dev/null || true)" != "$REQ_HASH" ]; then
-          keepawake uv venv --python 3.11 --managed-python --clear "$VENV_DIR"
-          keepawake uv pip install --python "$VENV_DIR/bin/python" -r requirements.txt imageio-ffmpeg
+          "$RUNNER_TEMP/youtube-auto-bin/keepawake" uv venv --python 3.11 --managed-python --clear "$VENV_DIR"
+          "$RUNNER_TEMP/youtube-auto-bin/keepawake" uv pip install --python "$VENV_DIR/bin/python" -r requirements.txt imageio-ffmpeg
           echo "$REQ_HASH" > "$STAMP_FILE"
         else
           echo "✅ Reusing cached Python environment ($REQ_HASH)"
